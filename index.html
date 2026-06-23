@@ -1,0 +1,1161 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#EDF7E8" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Jadwalku" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet" />
+  <title>Jadwal Harianku</title>
+  <style>
+    :root {
+      --bg: #EDF7E8;
+      --surface: #F4FBF0;
+      --ink: #1A3320;
+      --text-secondary: #3E6B4A;
+      --text-faint: #7BAA85;
+      --amber: #4BBF38;
+      --amber-dark: #2E9B1C;
+      --amber-soft: #B8E8A8;
+      --green: #8DD644;
+      --green-dark: #5DAA1A;
+      --red: #D94848;
+      --purple: #8B7FD9;
+      --teal: #2AAD8F;
+      --border-px: 4px;
+      --font-display: 'Press Start 2P', monospace;
+      --font-body: 'VT323', monospace;
+      --shadow-px: 4px 4px 0 var(--ink);
+      --shadow-px-sm: 3px 3px 0 var(--ink);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { background: var(--bg); image-rendering: pixelated; }
+
+    body {
+      font-family: var(--font-body);
+      background: var(--bg);
+      background-image:
+        repeating-linear-gradient(0deg, rgba(26,51,32,0.05) 0px, rgba(26,51,32,0.05) 1px, transparent 1px, transparent 4px);
+      color: var(--ink);
+      padding: 22px 16px 12px;
+      padding-bottom: calc(100px + env(safe-area-inset-bottom));
+      max-width: 640px;
+      margin: 0 auto;
+      font-size: 17px;
+    }
+
+    h1 { font-family: var(--font-display); font-size: 17px; font-weight: 400; margin-bottom: 8px; line-height: 1.4; letter-spacing: -0.5px; }
+    .subtitle { font-size: 16px; color: var(--text-secondary); margin-bottom: 20px; }
+
+    /* ── BOTTOM TAB BAR ───────────────────────────────── */
+    .main-tabs {
+      position: fixed; left: 0; right: 0; bottom: 0;
+      display: flex;
+      background: var(--surface);
+      border-top: var(--border-px) solid var(--ink);
+      padding: 8px 8px calc(8px + env(safe-area-inset-bottom));
+      max-width: 640px;
+      margin: 0 auto;
+      z-index: 50;
+      gap: 6px;
+    }
+    .main-tab {
+      flex: 1; padding: 6px 2px 5px;
+      border: 3px solid transparent; border-radius: 0;
+      font-size: 9px; font-weight: 400;
+      cursor: pointer; color: var(--text-faint);
+      background: transparent; transition: none;
+      display: flex; flex-direction: column; align-items: center; gap: 4px;
+      font-family: var(--font-display); letter-spacing: 0;
+    }
+    .main-tab .tab-icon { font-size: 20px; line-height: 1; filter: grayscale(1) opacity(0.5); image-rendering: pixelated; }
+    .main-tab.active { color: var(--ink); background: var(--amber-soft); border: 3px solid var(--ink); box-shadow: 2px 2px 0 var(--ink); transform: translate(-1px,-1px); }
+    .main-tab.active .tab-icon { filter: none; }
+
+    /* ── PANEL ────────────────────────────────────────── */
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    /* ── Notif banner ─────────────────────────────────── */
+    #notif-banner {
+      background: var(--amber-soft); border: var(--border-px) solid var(--ink);
+      border-radius: 0; padding: 14px 16px;
+      margin-bottom: 16px; display: none;
+      box-shadow: var(--shadow-px);
+    }
+    #notif-banner.show { display: block; }
+    #notif-banner p { font-size: 16px; color: var(--ink); margin-bottom: 10px; line-height: 1.4; }
+    #notif-banner button {
+      background: var(--ink); color: var(--bg); border: 3px solid var(--ink);
+      border-radius: 0; padding: 8px 16px; font-size: 13px;
+      cursor: pointer; margin-right: 8px; font-family: var(--font-display);
+      box-shadow: 2px 2px 0 var(--amber-dark);
+    }
+    #notif-banner button:active { transform: translate(2px,2px); box-shadow: none; }
+    #notif-banner .skip { background: var(--surface); color: var(--text-secondary); border: 3px solid var(--text-faint); box-shadow: none; }
+
+    /* ── Install banner ───────────────────────────────── */
+    #install-banner {
+      background: #CCEFC0; border: var(--border-px) solid var(--ink);
+      border-radius: 0; padding: 14px 16px;
+      margin-bottom: 16px; display: none;
+      box-shadow: var(--shadow-px);
+    }
+    #install-banner.show { display: block; }
+    #install-banner p { font-size: 16px; color: var(--ink); margin-bottom: 10px; line-height: 1.4; }
+    #install-banner button {
+      background: var(--green-dark); color: #fff; border: 3px solid var(--ink);
+      border-radius: 0; padding: 8px 16px; font-size: 13px;
+      cursor: pointer; margin-right: 8px; font-family: var(--font-display);
+      box-shadow: 2px 2px 0 #1E7A10;
+    }
+    #install-banner button:active { transform: translate(2px,2px); box-shadow: none; }
+    #install-banner .skip { background: var(--surface); color: var(--text-secondary); border: 3px solid var(--text-faint); box-shadow: none; }
+
+    /* ── Day tabs ─────────────────────────────────────── */
+    .days-wrap { display: flex; gap: 8px; margin-bottom: 18px; flex-wrap: wrap; }
+    .day-btn {
+      padding: 8px 13px; border-radius: 0;
+      border: 3px solid var(--ink); background: var(--surface);
+      font-size: 13px; font-weight: 400; color: var(--ink);
+      cursor: pointer; transition: none; position: relative;
+      font-family: var(--font-display); box-shadow: var(--shadow-px-sm);
+    }
+    .day-btn:active { transform: translate(2px,2px); box-shadow: none; }
+    .day-btn.active { background: var(--amber); color: var(--ink); border-color: var(--ink); }
+    .progress-dot {
+      position: absolute; top: -6px; right: -6px;
+      width: 12px; height: 12px; border-radius: 0;
+      background: var(--green); border: 2px solid var(--ink); display: none;
+    }
+    .day-btn.has-progress .progress-dot { display: block; }
+    .today-badge {
+      display: inline-block; font-size: 8px;
+      background: var(--ink); color: var(--amber-soft);
+      border-radius: 0; padding: 2px 4px;
+      margin-left: 4px; font-family: var(--font-display);
+    }
+
+    /* ── Stats ────────────────────────────────────────── */
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 18px; }
+    .stat { background: var(--surface); border-radius: 0; border: var(--border-px) solid var(--ink); padding: 14px 6px; text-align: center; box-shadow: var(--shadow-px-sm); }
+    .stat-num { font-size: 22px; font-weight: 400; font-family: var(--font-display); }
+    .stat-lbl { font-size: 13px; color: var(--text-secondary); margin-top: 5px; }
+
+    /* ── Weekly bars ──────────────────────────────────── */
+    .week-summary { background: var(--surface); border: var(--border-px) solid var(--ink); border-radius: 0; padding: 16px 16px; margin-bottom: 18px; box-shadow: var(--shadow-px); }
+    .week-title { font-size: 10px; font-family: var(--font-display); color: var(--ink); margin-bottom: 14px; }
+    .week-bars { display: flex; gap: 7px; align-items: flex-end; height: 56px; }
+    .bar-wrap { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 5px; height: 100%; justify-content: flex-end; }
+    .bar-track { width: 100%; background: var(--bg); border: 2px solid var(--ink); border-radius: 0; height: 40px; display: flex; align-items: flex-end; overflow: hidden; }
+    .bar-fill { width: 100%; background: var(--amber); border-radius: 0; min-height: 2px; transition: height 0.2s steps(4); }
+    .bar-lbl { font-size: 13px; color: var(--text-secondary); font-family: var(--font-body); }
+
+    /* ── Legend ───────────────────────────────────────── */
+    .legend { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; }
+    .leg-item { display: flex; align-items: center; gap: 6px; font-size: 15px; color: var(--text-secondary); }
+    .leg-dot { width: 12px; height: 12px; border-radius: 0; border: 2px solid var(--ink); }
+
+    /* ── Reset buttons ────────────────────────────────── */
+    .btn-row { display: flex; gap: 10px; margin-bottom: 16px; flex-wrap: wrap; }
+    .reset-btn { font-size: 11px; color: var(--ink); background: var(--surface); border: 3px solid var(--ink); border-radius: 0; padding: 7px 12px; cursor: pointer; font-family: var(--font-display); box-shadow: var(--shadow-px-sm); }
+    .reset-btn:active { transform: translate(2px,2px); box-shadow: none; }
+    .reset-all-btn { font-size: 11px; color: #fff; background: var(--red); border: 3px solid var(--ink); border-radius: 0; padding: 7px 12px; cursor: pointer; font-family: var(--font-display); box-shadow: var(--shadow-px-sm); }
+    .reset-all-btn:active { transform: translate(2px,2px); box-shadow: none; }
+
+    /* ── Confirm box ──────────────────────────────────── */
+    .confirm-box {
+      display: none; align-items: center; gap: 10px;
+      background: var(--amber-soft); border: var(--border-px) solid var(--ink);
+      border-radius: 0; padding: 12px 14px;
+      font-size: 16px; color: var(--ink); width: 100%; margin-bottom: 10px; flex-wrap: wrap;
+      box-shadow: var(--shadow-px-sm);
+    }
+    .confirm-box.show { display: flex; }
+    .confirm-box span { flex: 1; }
+    .confirm-yes { background: var(--red); color: #fff; border: 3px solid var(--ink); border-radius: 0; padding: 5px 13px; font-size: 11px; cursor: pointer; font-family: var(--font-display); }
+    .confirm-no { background: var(--surface); color: var(--text-secondary); border: 3px solid var(--text-faint); border-radius: 0; padding: 5px 13px; font-size: 11px; cursor: pointer; font-family: var(--font-display); }
+
+    /* ── Section label ────────────────────────────────── */
+    .section-lbl { font-size: 11px; font-family: var(--font-display); color: var(--ink); margin: 20px 0 10px; padding: 4px 0; border-bottom: 3px dashed var(--text-faint); }
+
+    /* ── Schedule item ────────────────────────────────── */
+    .item {
+      display: flex; align-items: flex-start; gap: 12px;
+      padding: 14px 15px; border-radius: 0;
+      border: var(--border-px) solid var(--ink); background: var(--surface);
+      margin-bottom: 10px; cursor: pointer;
+      transition: none;
+      user-select: none; -webkit-tap-highlight-color: transparent;
+      box-shadow: var(--shadow-px-sm);
+    }
+    .item:active { transform: translate(2px,2px); box-shadow: none; }
+    .item.done { opacity: 0.6; box-shadow: none; background: var(--bg); }
+    .item.done .item-title { text-decoration: line-through; color: var(--text-faint); }
+    .time-col { min-width: 58px; }
+    .time { font-size: 13px; font-weight: 400; font-family: var(--font-display); }
+    .dur { font-size: 13px; color: var(--text-faint); margin-top: 4px; }
+    .dot { width: 11px; height: 11px; border-radius: 0; border: 2px solid var(--ink); margin-top: 5px; flex-shrink: 0; }
+    .info { flex: 1; }
+    .item-title { font-size: 17px; font-weight: 400; line-height: 1.3; }
+    .item-sub { font-size: 14.5px; color: var(--text-secondary); margin-top: 3px; line-height: 1.35; }
+    .check {
+      width: 26px; height: 26px; border-radius: 0;
+      border: 3px solid var(--ink); display: flex; align-items: center;
+      justify-content: center; flex-shrink: 0; font-size: 14px;
+      margin-top: 1px; color: var(--ink); font-weight: 700; transition: none;
+      background: var(--surface); font-family: var(--font-display);
+    }
+    .item.done .check { background: var(--green); border-color: var(--ink); color: #fff; }
+
+    /* ══════════════════════════════════════════════════
+       POMODORO TIMER
+    ══════════════════════════════════════════════════ */
+    .pomodoro-card {
+      background: var(--surface); border: var(--border-px) solid var(--ink);
+      border-radius: 0; padding: 26px 18px;
+      margin-bottom: 16px; text-align: center;
+      box-shadow: var(--shadow-px);
+    }
+    .pomo-title { font-size: 13px; font-family: var(--font-display); color: var(--ink); margin-bottom: 16px; }
+    .pomo-mode-row { display: flex; gap: 6px; justify-content: center; margin-bottom: 22px; flex-wrap: wrap; }
+    .pomo-mode-btn {
+      padding: 6px 12px; border-radius: 0; border: 3px solid var(--ink);
+      font-size: 10px; cursor: pointer;
+      background: var(--surface); color: var(--ink); transition: none;
+      font-family: var(--font-display); box-shadow: 2px 2px 0 var(--ink);
+    }
+    .pomo-mode-btn:active { transform: translate(2px,2px); box-shadow: none; }
+    .pomo-mode-btn.active { background: var(--amber); color: var(--ink); border-color: var(--ink); }
+    .pomo-clock {
+      font-size: 52px; font-weight: 400; letter-spacing: 0;
+      color: var(--ink); line-height: 1; margin-bottom: 10px;
+      font-variant-numeric: tabular-nums; font-family: var(--font-display);
+    }
+    .pomo-clock.break { color: var(--green-dark); }
+    .pomo-status { font-size: 16px; color: var(--text-secondary); margin-bottom: 20px; min-height: 20px; }
+    .pomo-session-count { font-size: 14px; color: var(--text-faint); margin-bottom: 18px; }
+    .pomo-session-dots { display: flex; gap: 7px; justify-content: center; margin-bottom: 20px; }
+    .pomo-dot { width: 11px; height: 11px; border-radius: 0; border: 2px solid var(--ink); background: var(--surface); transition: none; }
+    .pomo-dot.done { background: var(--ink); }
+    .pomo-dot.current { background: var(--amber); }
+    .pomo-controls { display: flex; gap: 10px; justify-content: center; align-items: center; }
+    .pomo-btn {
+      padding: 12px 24px; border-radius: 0; border: 3px solid var(--ink);
+      font-size: 11px; cursor: pointer; transition: none;
+      font-family: var(--font-display);
+    }
+    .pomo-btn.primary { background: var(--amber); color: var(--ink); box-shadow: 3px 3px 0 var(--amber-dark); }
+    .pomo-btn.primary:active { transform: translate(3px,3px); box-shadow: none; }
+    .pomo-btn.secondary { background: var(--surface); color: var(--text-secondary); border: 3px solid var(--text-faint); }
+    .pomo-btn.secondary:active { transform: translate(2px,2px); }
+    .pomo-ring-wrap { position: relative; width: 128px; height: 128px; margin: 0 auto 16px; }
+    .pomo-ring-wrap svg { transform: rotate(-90deg); }
+    .pomo-ring-bg { fill: none; stroke: var(--bg); stroke-width: 10; }
+    .pomo-ring-fg { fill: none; stroke: var(--amber); stroke-width: 10; stroke-linecap: butt; transition: stroke-dashoffset 1s steps(20); }
+    .pomo-ring-fg.break { stroke: var(--green-dark); }
+    .pomo-time-in-ring {
+      position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%);
+      font-size: 22px; font-weight: 400; letter-spacing: 0;
+      color: var(--ink); font-variant-numeric: tabular-nums; font-family: var(--font-display);
+    }
+    .pomo-time-in-ring.break { color: var(--green-dark); }
+    .pomo-label { font-size: 14px; color: var(--text-secondary); margin-bottom: 2px; }
+
+    /* ══════════════════════════════════════════════════
+       MOOD & CATATAN HARIAN
+    ══════════════════════════════════════════════════ */
+    .mood-card {
+      background: var(--surface); border: var(--border-px) solid var(--ink);
+      border-radius: 0; padding: 18px 18px; margin-bottom: 16px;
+      box-shadow: var(--shadow-px);
+    }
+    .mood-card-title { font-size: 12px; font-family: var(--font-display); color: var(--ink); margin-bottom: 18px; }
+    .mood-day-nav { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+    .mood-day-label { font-size: 17px; font-weight: 400; }
+    .mood-nav-btn { background: var(--surface); border: 3px solid var(--ink); border-radius: 0; padding: 5px 11px; cursor: pointer; font-size: 14px; color: var(--ink); font-family: var(--font-display); box-shadow: 2px 2px 0 var(--ink); }
+    .mood-nav-btn:active { transform: translate(2px,2px); box-shadow: none; }
+    .mood-emojis { display: flex; gap: 8px; justify-content: center; margin-bottom: 14px; }
+    .mood-emoji-btn {
+      width: 46px; height: 46px; border-radius: 0; border: 3px solid var(--ink);
+      background: var(--bg); font-size: 22px; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      transition: none; flex-shrink: 0; image-rendering: pixelated;
+    }
+    .mood-emoji-btn:active { transform: translate(2px,2px); }
+    .mood-emoji-btn.selected { border-color: var(--ink); background: var(--amber-soft); box-shadow: 3px 3px 0 var(--ink); }
+    .mood-emoji-label { font-size: 11px; color: var(--text-faint); text-align: center; margin-top: 5px; }
+    .mood-emojis-wrap { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+    .mood-emojis-row { display: flex; gap: 8px; justify-content: center; }
+    .mood-note-label { font-size: 15px; color: var(--text-secondary); margin-bottom: 7px; }
+    .mood-note {
+      width: 100%; border: 3px solid var(--ink); border-radius: 0;
+      padding: 11px 13px; font-size: 16px; resize: none;
+      font-family: var(--font-body); background: var(--bg); color: var(--ink);
+      line-height: 1.4; transition: none; outline: none;
+    }
+    .mood-note:focus { border-color: var(--amber-dark); background: var(--surface); }
+    .mood-save-btn {
+      margin-top: 12px; width: 100%; padding: 13px;
+      background: var(--amber); color: var(--ink); border: 3px solid var(--ink);
+      border-radius: 0; font-size: 13px; font-family: var(--font-display);
+      cursor: pointer; transition: none; box-shadow: 3px 3px 0 var(--amber-dark);
+    }
+    .mood-save-btn:active { transform: translate(3px,3px); box-shadow: none; }
+    .mood-saved-badge {
+      display: none; margin-top: 10px; text-align: center;
+      font-size: 14px; color: var(--green-dark); font-family: var(--font-display);
+    }
+    .mood-saved-badge.show { display: block; }
+    .mood-history { margin-top: 18px; }
+    .mood-hist-title { font-size: 11px; font-family: var(--font-display); color: var(--ink); margin-bottom: 12px; }
+    .mood-hist-row {
+      display: flex; align-items: center; gap: 10px;
+      padding: 9px 0; border-bottom: 2px dashed var(--text-faint);
+    }
+    .mood-hist-row:last-child { border-bottom: none; }
+    .mood-hist-day { font-size: 13px; color: var(--text-secondary); min-width: 54px; }
+    .mood-hist-emoji { font-size: 20px; }
+    .mood-hist-note { font-size: 14px; color: var(--text-secondary); flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    /* ══════════════════════════════════════════════════
+       STATISTIK DETAIL
+    ══════════════════════════════════════════════════ */
+    .stat-detail-card {
+      background: var(--surface); border: var(--border-px) solid var(--ink);
+      border-radius: 0; padding: 18px 18px; margin-bottom: 16px;
+      box-shadow: var(--shadow-px);
+    }
+    .stat-detail-title { font-size: 12px; font-family: var(--font-display); color: var(--ink); margin-bottom: 18px; }
+    .stat-overview { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 18px; }
+    .stat-ov-item { background: var(--bg); border: 2px solid var(--ink); border-radius: 0; padding: 13px; }
+    .stat-ov-num { font-size: 21px; font-weight: 400; font-family: var(--font-display); }
+    .stat-ov-lbl { font-size: 13px; color: var(--text-secondary); margin-top: 5px; }
+    .stat-cat-section { margin-bottom: 16px; }
+    .stat-cat-title { font-size: 11px; font-family: var(--font-display); color: var(--ink); margin-bottom: 12px; }
+    .stat-cat-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+    .stat-cat-label { font-size: 15px; min-width: 78px; }
+    .stat-cat-bar-bg { flex: 1; background: var(--bg); border: 2px solid var(--ink); border-radius: 0; height: 10px; overflow: hidden; }
+    .stat-cat-bar-fill { height: 100%; border-radius: 0; transition: width 0.3s steps(8); }
+    .stat-cat-pct { font-size: 13px; color: var(--text-secondary); min-width: 36px; text-align: right; font-family: var(--font-display); }
+    .stat-streak { display: flex; align-items: center; gap: 14px; background: var(--amber-soft); border: 2px solid var(--ink); border-radius: 0; padding: 14px 16px; margin-bottom: 16px; }
+    .stat-streak-num { font-size: 24px; font-weight: 400; font-family: var(--font-display); }
+    .stat-streak-info { flex: 1; }
+    .stat-streak-lbl { font-size: 15px; font-weight: 400; }
+    .stat-streak-sub { font-size: 13px; color: var(--text-secondary); margin-top: 3px; }
+    .stat-day-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
+    .stat-day-cell {
+      aspect-ratio: 1; border-radius: 0; background: var(--bg); border: 2px solid var(--ink);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 9px; color: var(--text-faint); font-weight: 700; cursor: default;
+      position: relative; font-family: var(--font-display);
+    }
+    .stat-day-cell.has-data { background: var(--amber); color: var(--ink); }
+    .stat-day-cell.has-data.partial { background: #F3D9AE; color: var(--ink); }
+    .stat-day-cell-lbl { font-size: 10px; color: var(--text-faint); text-align: center; margin-bottom: 4px; }
+    .stat-day-labels { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; margin-bottom: 5px; }
+    .mood-week-row { display: flex; gap: 6px; margin-bottom: 16px; }
+    .mood-week-item { flex: 1; text-align: center; }
+    .mood-week-emoji { font-size: 18px; min-height: 22px; }
+    .mood-week-day { font-size: 11px; color: var(--text-faint); margin-top: 2px; }
+
+    /* ══════════════════════════════════════════════════
+       COUNTDOWN TARGET
+    ══════════════════════════════════════════════════ */
+    .countdown-card {
+      background: var(--surface); border: var(--border-px) solid var(--ink);
+      border-radius: 0; padding: 18px 18px; margin-bottom: 16px;
+      box-shadow: var(--shadow-px);
+    }
+    .countdown-title { font-size: 12px; font-family: var(--font-display); color: var(--ink); margin-bottom: 18px; }
+    .countdown-list { display: flex; flex-direction: column; gap: 12px; margin-bottom: 18px; }
+    .countdown-item {
+      border: 3px solid var(--ink); border-radius: 0; padding: 13px 15px;
+      display: flex; align-items: center; gap: 12px; background: var(--bg);
+      position: relative;
+    }
+    .countdown-emoji { font-size: 24px; flex-shrink: 0; }
+    .countdown-info { flex: 1; }
+    .countdown-name { font-size: 16px; font-weight: 400; margin-bottom: 2px; }
+    .countdown-date-lbl { font-size: 13px; color: var(--text-secondary); }
+    .countdown-days-box { text-align: right; flex-shrink: 0; }
+    .countdown-days-num { font-size: 22px; font-weight: 400; line-height: 1; font-family: var(--font-display); }
+    .countdown-days-lbl { font-size: 12px; color: var(--text-secondary); }
+    .countdown-days-num.urgent { color: var(--red); }
+    .countdown-days-num.soon { color: var(--amber-dark); }
+    .countdown-days-num.ok { color: var(--green-dark); }
+    .countdown-del-btn {
+      position: absolute; top: 6px; right: 6px;
+      background: var(--surface); border: 2px solid var(--ink); color: var(--ink);
+      font-size: 12px; cursor: pointer; padding: 2px 6px;
+      border-radius: 0; line-height: 1.4;
+    }
+    .countdown-del-btn:active { background: var(--red); color: #fff; }
+    .countdown-add-form { display: flex; flex-direction: column; gap: 10px; }
+    .countdown-add-row { display: flex; gap: 8px; }
+    .countdown-input {
+      flex: 1; border: 3px solid var(--ink); border-radius: 0;
+      padding: 10px 13px; font-size: 16px; font-family: var(--font-body);
+      background: var(--bg); color: var(--ink); outline: none;
+      transition: none;
+    }
+    .countdown-input:focus { border-color: var(--amber-dark); background: var(--surface); }
+    .countdown-input-emoji { width: 54px; text-align: center; font-size: 18px; }
+    .countdown-add-btn {
+      padding: 10px 18px; border-radius: 0; border: 3px solid var(--ink);
+      background: var(--amber); color: var(--ink); font-size: 12px; font-family: var(--font-display);
+      cursor: pointer; transition: none; white-space: nowrap;
+      box-shadow: 3px 3px 0 var(--amber-dark);
+    }
+    .countdown-add-btn:active { transform: translate(3px,3px); box-shadow: none; }
+    .countdown-progress-bar { height: 6px; background: var(--bg); border: 2px solid var(--ink); border-radius: 0; margin-top: 9px; overflow: hidden; }
+    .countdown-progress-fill { height: 100%; border-radius: 0; transition: width 0.3s steps(8); }
+
+    /* ── Dark mode ────────────────────────────────────── */
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0E1C10;
+        --surface: #152018;
+        --ink: #C8ECC0;
+        --text-secondary: #84B890;
+        --text-faint: #4E7A58;
+        --amber: #52D440;
+        --amber-dark: #38B028;
+        --amber-soft: #1A3C1C;
+        --green: #92E050;
+        --green-dark: #6AC030;
+        --red: #E86060;
+      }
+      body { background-image: repeating-linear-gradient(0deg, rgba(200,236,192,0.04) 0px, rgba(200,236,192,0.04) 1px, transparent 1px, transparent 4px); }
+      .day-btn.active, .main-tab.active, .pomo-mode-btn.active { color: #0E1C10; }
+      .item.done { background: var(--bg); }
+      .check { background: var(--surface); }
+      .item.done .check { color: #0E1C10; }
+      .mood-emoji-btn { background: var(--bg); }
+      .countdown-del-btn:active { color: #0E1C10; }
+      #install-banner { background: #0C2810; }
+      #install-banner p { color: #A8F0B0; }
+    }
+  </style>
+</head>
+<body>
+
+  <h1>Jadwal Harianku</h1>
+  <p class="subtitle" id="date-lbl"></p>
+
+  <div id="notif-banner">
+    <p>🔔 Aktifkan notifikasi biar kamu dapat pengingat sholat & coding!</p>
+    <button onclick="requestNotif()">Aktifkan</button>
+    <button class="skip" onclick="dismissNotif()">Nanti</button>
+  </div>
+
+  <div id="install-banner">
+    <p>📱 Install app ini ke layar utama HP kamu!</p>
+    <button id="install-btn" onclick="installApp()">Install</button>
+    <button class="skip" onclick="document.getElementById('install-banner').classList.remove('show')">Nanti</button>
+  </div>
+
+  <!-- MAIN TABS -->
+  <div class="main-tabs">
+    <button class="main-tab active" onclick="switchTab('jadwal')"><span class="tab-icon">📅</span>Jadwal</button>
+    <button class="main-tab" onclick="switchTab('pomodoro')"><span class="tab-icon">🍅</span>Pomodoro</button>
+    <button class="main-tab" onclick="switchTab('mood')"><span class="tab-icon">✍️</span>Catatan</button>
+    <button class="main-tab" onclick="switchTab('statistik')"><span class="tab-icon">📊</span>Statistik</button>
+  </div>
+
+  <!-- ══ PANEL: JADWAL ══════════════════════════════════════ -->
+  <div id="panel-jadwal" class="panel active">
+    <div class="days-wrap" id="days"></div>
+    <div class="week-summary">
+      <div class="week-title">Progress minggu ini</div>
+      <div class="week-bars" id="week-bars"></div>
+    </div>
+    <div class="stats" id="stats"></div>
+    <div class="legend">
+      <div class="leg-item"><div class="leg-dot" style="background:#8B7FD9"></div>Sholat</div>
+      <div class="leg-item"><div class="leg-dot" style="background:#2AAD8A"></div>Coding</div>
+      <div class="leg-item"><div class="leg-dot" style="background:#D4920C"></div>Novel</div>
+      <div class="leg-item"><div class="leg-dot" style="background:#7BAA85"></div>Lainnya</div>
+    </div>
+    <div id="confirm-day" class="confirm-box">
+      <span>Hapus progress hari ini?</span>
+      <button class="confirm-no" onclick="hideConfirm()">Batal</button>
+      <button class="confirm-yes" onclick="doResetDay()">Ya, hapus</button>
+    </div>
+    <div id="confirm-week" class="confirm-box">
+      <span>Hapus progress semua hari?</span>
+      <button class="confirm-no" onclick="hideConfirm()">Batal</button>
+      <button class="confirm-yes" onclick="doResetWeek()">Ya, hapus</button>
+    </div>
+    <div class="btn-row">
+      <button class="reset-btn" onclick="showConfirm('day')">↺ Reset hari ini</button>
+      <button class="reset-all-btn" onclick="showConfirm('week')">✕ Reset semua</button>
+    </div>
+    <div id="schedule"></div>
+  </div>
+
+  <!-- ══ PANEL: POMODORO ════════════════════════════════════ -->
+  <div id="panel-pomodoro" class="panel">
+    <div class="pomodoro-card">
+      <div class="pomo-title">Pomodoro Timer</div>
+      <div class="pomo-mode-row">
+        <button class="pomo-mode-btn active" id="btn-focus" onclick="setPomoMode('focus')">🍅 Fokus 25 mnt</button>
+        <button class="pomo-mode-btn" id="btn-short" onclick="setPomoMode('short')">☕ Istirahat 5 mnt</button>
+        <button class="pomo-mode-btn" id="btn-long" onclick="setPomoMode('long')">🛌 Panjang 15 mnt</button>
+      </div>
+      <div class="pomo-ring-wrap">
+        <svg viewBox="0 0 120 120" width="120" height="120">
+          <circle class="pomo-ring-bg" cx="60" cy="60" r="52"/>
+          <circle class="pomo-ring-fg" id="pomo-ring" cx="60" cy="60" r="52"
+            stroke-dasharray="326.7" stroke-dashoffset="0"/>
+        </svg>
+        <div class="pomo-time-in-ring" id="pomo-ring-time">25:00</div>
+      </div>
+      <div class="pomo-session-dots" id="pomo-dots"></div>
+      <div class="pomo-status" id="pomo-status">Siap memulai sesi fokus 🎯</div>
+      <div class="pomo-controls">
+        <button class="pomo-btn secondary" onclick="pomoReset()">↺ Reset</button>
+        <button class="pomo-btn primary" id="pomo-start-btn" onclick="pomoToggle()">▶ Mulai</button>
+        <button class="pomo-btn secondary" onclick="pomoSkip()">⏭ Skip</button>
+      </div>
+    </div>
+
+    <!-- Countdown Target ada di sini juga -->
+    <div class="countdown-card">
+      <div class="countdown-title">🎯 Countdown Target</div>
+      <div class="countdown-list" id="countdown-list"></div>
+      <div class="countdown-add-form">
+        <div class="countdown-add-row">
+          <input class="countdown-input countdown-input-emoji" id="cd-emoji" type="text" value="📖" maxlength="2" placeholder="📖"/>
+          <input class="countdown-input" id="cd-name" type="text" placeholder="Nama target (e.g. Deadline Novel)" maxlength="40"/>
+        </div>
+        <div class="countdown-add-row">
+          <input class="countdown-input" id="cd-date" type="date"/>
+          <button class="countdown-add-btn" onclick="addCountdown()">+ Tambah</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ PANEL: MOOD & CATATAN ══════════════════════════════ -->
+  <div id="panel-mood" class="panel">
+    <div class="mood-card">
+      <div class="mood-card-title">Mood & Catatan Harian</div>
+      <div class="mood-day-nav">
+        <button class="mood-nav-btn" onclick="moodNavDay(-1)">‹</button>
+        <div class="mood-day-label" id="mood-day-lbl"></div>
+        <button class="mood-nav-btn" onclick="moodNavDay(1)">›</button>
+      </div>
+      <div style="margin-bottom:8px; font-size:16px; color:#3E6B4A;">Bagaimana perasaanmu hari ini?</div>
+      <div class="mood-emojis-row" style="margin-bottom:14px">
+        <div class="mood-emojis-wrap"><button class="mood-emoji-btn" data-mood="5" onclick="selectMood(5)">😄</button><div class="mood-emoji-label">Luar biasa</div></div>
+        <div class="mood-emojis-wrap"><button class="mood-emoji-btn" data-mood="4" onclick="selectMood(4)">😊</button><div class="mood-emoji-label">Baik</div></div>
+        <div class="mood-emojis-wrap"><button class="mood-emoji-btn" data-mood="3" onclick="selectMood(3)">😐</button><div class="mood-emoji-label">Biasa</div></div>
+        <div class="mood-emojis-wrap"><button class="mood-emoji-btn" data-mood="2" onclick="selectMood(2)">😕</button><div class="mood-emoji-label">Kurang baik</div></div>
+        <div class="mood-emojis-wrap"><button class="mood-emoji-btn" data-mood="1" onclick="selectMood(1)">😞</button><div class="mood-emoji-label">Buruk</div></div>
+      </div>
+      <div class="mood-note-label">Catatan harian:</div>
+      <textarea class="mood-note" id="mood-note" rows="4" placeholder="Tulis refleksi, pencapaian, atau hal yang ingin kamu ingat hari ini..."></textarea>
+      <button class="mood-save-btn" onclick="saveMoodEntry()">💾 Simpan Catatan</button>
+      <div class="mood-saved-badge" id="mood-saved-badge">✓ Tersimpan!</div>
+    </div>
+
+    <div class="mood-card">
+      <div class="mood-card-title">Riwayat 7 Hari</div>
+      <div class="mood-history" id="mood-history"></div>
+    </div>
+  </div>
+
+  <!-- ══ PANEL: STATISTIK ═══════════════════════════════════ -->
+  <div id="panel-statistik" class="panel">
+    <div class="stat-detail-card">
+      <div class="stat-detail-title">📊 Statistik Mingguan</div>
+
+      <div class="stat-streak" id="stat-streak-box">
+        <div class="stat-streak-num" id="stat-streak-num">0🔥</div>
+        <div class="stat-streak-info">
+          <div class="stat-streak-lbl">Streak Hari Aktif</div>
+          <div class="stat-streak-sub" id="stat-streak-sub">Ayo mulai streak-mu!</div>
+        </div>
+      </div>
+
+      <div class="stat-overview" id="stat-overview"></div>
+
+      <div class="stat-cat-section">
+        <div class="stat-cat-title">Breakdown per kategori (minggu ini)</div>
+        <div id="stat-cats"></div>
+      </div>
+
+      <div class="stat-cat-title" style="margin-bottom:8px">Mood minggu ini</div>
+      <div class="mood-week-row" id="stat-mood-week"></div>
+
+      <div class="stat-cat-title" style="margin-bottom:8px">Aktivitas per hari</div>
+      <div class="stat-day-labels" id="stat-day-labels"></div>
+      <div class="stat-day-grid" id="stat-day-grid"></div>
+    </div>
+  </div>
+
+  <script>
+  // ═══════════════════════════════════════════════════════
+  //  DATA JADWAL
+  // ═══════════════════════════════════════════════════════
+  const SCHEDULE = [
+    { section: 'Pagi' },
+    { time:'07.00', dur:'15 mnt', title:'Bangun & sholat Subuh (qadha)', sub:'Jangan lupa berdoa & bersyukur', cat:'sholat', notif:{h:7,m:0} },
+    { time:'07.15', dur:'30 mnt', title:'Sarapan & bersiap', sub:'Makan dulu biar semangat!', cat:'lain' },
+    { time:'07.45', dur:'15 mnt', title:'Review target hari ini', sub:'Tulis 3 hal yang mau dicapai hari ini', cat:'lain' },
+
+    { section: 'Pagi Produktif' },
+    { time:'08.00', dur:'90 mnt', title:'Sesi coding 1', sub:'Lanjut materi freeCodeCamp / VS Code — fokus tanpa HP', cat:'coding', notif:{h:8,m:0} },
+    { time:'09.30', dur:'15 mnt', title:'Istirahat', sub:'Minum air, stretching ringan', cat:'lain' },
+    { time:'09.45', dur:'45 mnt', title:'Nulis novel — sesi 1', sub:'Target: 300–500 kata. Tulis aja dulu, jangan diedit', cat:'novel', notif:{h:9,m:45} },
+
+    { section: 'Siang' },
+    { time:'10.30', dur:'30 mnt', title:'Bebas / scroll media sosial', sub:'Reward kamu untuk 2.5 jam produktif!', cat:'lain' },
+    { time:'11.00', dur:'60 mnt', title:'Sesi coding 2', sub:'Lanjutkan proyek atau buat sesuatu yang baru', cat:'coding', notif:{h:11,m:0} },
+    { time:'12.00', dur:'15 mnt', title:'Sholat Dzuhur', sub:'Tepat waktu ya!', cat:'sholat', notif:{h:12,m:0} },
+    { time:'12.15', dur:'45 mnt', title:'Makan siang & istirahat', sub:'Waktunya recharge energi', cat:'lain' },
+
+    { section: 'Sore' },
+    { time:'13.00', dur:'60 mnt', title:'Sesi coding 3 / review materi', sub:'Ulangi materi yang masih bingung', cat:'coding', notif:{h:13,m:0} },
+    { time:'14.00', dur:'60 mnt', title:'Nulis novel — sesi 2', sub:'Lanjutkan cerita, target +300 kata lagi', cat:'novel', notif:{h:14,m:0} },
+    { time:'15.00', dur:'15 mnt', title:'Sholat Ashar', sub:'Jangan ditunda!', cat:'sholat', notif:{h:15,m:0} },
+    { time:'15.15', dur:'45 mnt', title:'Waktu bebas / hobi lain', sub:'Dengerin musik, jalan-jalan, atau istirahat', cat:'lain' },
+
+    { section: 'Malam' },
+    { time:'18.00', dur:'15 mnt', title:'Sholat Maghrib', sub:'Waktu yang mustajab untuk berdoa', cat:'sholat', notif:{h:18,m:0} },
+    { time:'18.15', dur:'30 mnt', title:'Makan malam', sub:'', cat:'lain' },
+    { time:'19.00', dur:'15 mnt', title:'Sholat Isya', sub:'', cat:'sholat', notif:{h:19,m:0} },
+    { time:'19.15', dur:'45 mnt', title:'Review & refleksi hari ini', sub:'Apa yang dicapai? Apa yang bisa lebih baik?', cat:'lain' },
+    { time:'20.00', dur:'30 mnt', title:'Nulis novel — sesi malam', sub:'Opsional — kalau masih mood', cat:'novel', notif:{h:20,m:0} },
+    { time:'20.30', dur:'', title:'Istirahat & tidur', sub:'Tidur cukup = produktif besok!', cat:'lain' },
+  ];
+
+  const COLORS = { sholat:'#8B7FD9', coding:'#2AAD8A', novel:'#D4920C', lain:'#7BAA85' };
+  const DAYS = ['Senin','Selasa','Rabu','Kamis','Jumat','Sabtu','Minggu'];
+  const ITEMS = SCHEDULE.filter(s => !s.section);
+  const TOTAL = ITEMS.length;
+  const MOOD_EMOJIS = {1:'😞',2:'😕',3:'😐',4:'😊',5:'😄'};
+
+  const todayJS = new Date().getDay();
+  const todayIdx = todayJS === 0 ? 6 : todayJS - 1;
+  let activeDay = todayIdx;
+
+  // ═══════════════════════════════════════════════════════
+  //  STORAGE HELPERS
+  // ═══════════════════════════════════════════════════════
+  function getKey(d) { return 'jadwal-v2-day-' + d; }
+  function getDone(d) { try { return JSON.parse(localStorage.getItem(getKey(d)) || '[]'); } catch(e) { return []; } }
+  function saveDone(d, arr) { localStorage.setItem(getKey(d), JSON.stringify(arr)); }
+
+  function getMoodKey(dayOffset) { 
+    const d = new Date(); d.setDate(d.getDate() + dayOffset);
+    return 'mood-' + d.toISOString().slice(0,10);
+  }
+  function getMood(dayOffset) { try { return JSON.parse(localStorage.getItem(getMoodKey(dayOffset)) || 'null'); } catch(e) { return null; } }
+  function saveMood(dayOffset, data) { localStorage.setItem(getMoodKey(dayOffset), JSON.stringify(data)); }
+
+  function getCountdowns() { try { return JSON.parse(localStorage.getItem('countdowns') || '[]'); } catch(e) { return []; } }
+  function saveCountdowns(arr) { localStorage.setItem('countdowns', JSON.stringify(arr)); }
+
+  // ═══════════════════════════════════════════════════════
+  //  TAB SWITCHING
+  // ═══════════════════════════════════════════════════════
+  let activeTab = 'jadwal';
+  function switchTab(tab) {
+    activeTab = tab;
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.main-tab').forEach(b => b.classList.remove('active'));
+    document.getElementById('panel-' + tab).classList.add('active');
+    const tabs = ['jadwal','pomodoro','mood','statistik'];
+    document.querySelectorAll('.main-tab')[tabs.indexOf(tab)].classList.add('active');
+    if (tab === 'statistik') renderStatistik();
+    if (tab === 'mood') renderMoodPanel();
+  }
+
+  // ═══════════════════════════════════════════════════════
+  //  NOTIFICATIONS — FIXED
+  //  Pakai navigator.serviceWorker.ready supaya tidak null
+  // ═══════════════════════════════════════════════════════
+
+  // Daftarkan service worker
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw.js').catch(err => console.warn('SW register error:', err));
+  }
+
+  // Kirim notifikasi lewat SW registration (lebih reliable dari new Notification)
+  function sendNotif(title, body, tag) {
+    if (Notification.permission !== 'granted') return;
+    if (!('serviceWorker' in navigator)) {
+      // Fallback kalau SW tidak tersedia
+      try { new Notification(title, { body, icon: './icon-192.png' }); } catch(e) {}
+      return;
+    }
+    navigator.serviceWorker.ready.then(reg => {
+      reg.showNotification(title, {
+        body: body || title,
+        icon: './icon-192.png',
+        badge: './icon-192.png',
+        vibrate: [200, 100, 200],
+        tag: tag || 'jadwal',
+        requireInteraction: false,
+        silent: false
+      });
+    }).catch(err => console.warn('Notif error:', err));
+  }
+
+  // Simpan timeout IDs supaya bisa di-clear saat reschedule
+  let _notifTimeouts = [];
+
+  function scheduleNotifications() {
+    if (Notification.permission !== 'granted') return;
+
+    // Bersihkan timeout lama dulu (hindari double notifikasi)
+    _notifTimeouts.forEach(id => clearTimeout(id));
+    _notifTimeouts = [];
+
+    const now = new Date();
+    ITEMS.forEach((item, idx) => {
+      if (!item.notif) return;
+      const t = new Date();
+      t.setHours(item.notif.h, item.notif.m, 0, 0);
+      const ms = t - now;
+      // Jadwalkan hanya kalau waktunya belum lewat hari ini (dan dalam 24 jam)
+      if (ms > 0 && ms < 86400000) {
+        const tid = setTimeout(() => {
+          sendNotif(item.title, item.sub || 'Waktunya ' + item.title + '!', 'jadwal-' + idx);
+        }, ms);
+        _notifTimeouts.push(tid);
+      }
+    });
+  }
+
+  // Reschedule notifikasi setiap kali tab kembali aktif/fokus
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && Notification.permission === 'granted') {
+      scheduleNotifications();
+    }
+  });
+  window.addEventListener('focus', () => {
+    if (Notification.permission === 'granted') scheduleNotifications();
+  });
+
+  function showNotifBanner() {
+    if (Notification.permission === 'default' && localStorage.getItem('notif-dismissed') !== '1')
+      document.getElementById('notif-banner').classList.add('show');
+  }
+
+  function requestNotif() {
+    if (Notification.permission === 'granted') {
+      document.getElementById('notif-banner').classList.remove('show');
+      scheduleNotifications();
+      return;
+    }
+    Notification.requestPermission().then(p => {
+      document.getElementById('notif-banner').classList.remove('show');
+      if (p === 'granted') {
+        scheduleNotifications();
+        // Test notifikasi kecil supaya user tahu berhasil
+        setTimeout(() => sendNotif('Jadwal Harianku ✅', 'Notifikasi aktif! Kamu akan diingatkan sesuai jadwal.', 'test'), 500);
+      }
+    });
+  }
+
+  function dismissNotif() {
+    localStorage.setItem('notif-dismissed', '1');
+    document.getElementById('notif-banner').classList.remove('show');
+  }
+
+  // Jalankan schedule setelah SW siap
+  if ('serviceWorker' in navigator && Notification.permission === 'granted') {
+    navigator.serviceWorker.ready.then(() => scheduleNotifications());
+  }
+
+  // ═══════════════════════════════════════════════════════
+  //  PWA INSTALL
+  // ═══════════════════════════════════════════════════════
+  let deferredPrompt = null;
+  window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredPrompt = e; document.getElementById('install-banner').classList.add('show'); });
+  function installApp() {
+    if (!deferredPrompt) return;
+    deferredPrompt.prompt();
+    deferredPrompt.userChoice.then(() => { deferredPrompt = null; document.getElementById('install-banner').classList.remove('show'); });
+  }
+
+  // ═══════════════════════════════════════════════════════
+  //  JADWAL RENDER
+  // ═══════════════════════════════════════════════════════
+  function showConfirm(t) { hideConfirm(); document.getElementById('confirm-'+t).classList.add('show'); }
+  function hideConfirm() { ['day','week'].forEach(t => document.getElementById('confirm-'+t).classList.remove('show')); }
+  function doResetDay() { saveDone(activeDay,[]); hideConfirm(); render(); }
+  function doResetWeek() { DAYS.forEach((_,i) => saveDone(i,[])); hideConfirm(); render(); }
+  function toggle(idx) {
+    let done = getDone(activeDay);
+    const pos = done.indexOf(idx);
+    pos === -1 ? done.push(idx) : done.splice(pos,1);
+    saveDone(activeDay, done); render();
+  }
+
+  function render() {
+    const done = getDone(activeDay);
+    const completed = done.length;
+    const pct = Math.round((completed/TOTAL)*100);
+    const now = new Date();
+    document.getElementById('date-lbl').textContent = now.toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+
+    document.getElementById('days').innerHTML = DAYS.map((d,i) => {
+      const hp = getDone(i).length > 0;
+      return `<button class="day-btn${i===activeDay?' active':''}${hp?' has-progress':''}" onclick="activeDay=${i};render()">
+        ${d}${i===todayIdx?'<span class="today-badge">Hari ini</span>':''}
+        <span class="progress-dot"></span>
+      </button>`;
+    }).join('');
+
+    document.getElementById('week-bars').innerHTML = DAYS.map((d,i) => {
+      const p = Math.round((getDone(i).length/TOTAL)*100);
+      const h = Math.max(2, Math.round(p*0.38));
+      return `<div class="bar-wrap"><div class="bar-track"><div class="bar-fill" style="height:${h}px"></div></div><div class="bar-lbl">${d.substring(0,3)}</div></div>`;
+    }).join('');
+
+    document.getElementById('stats').innerHTML = `
+      <div class="stat"><div class="stat-num">${completed}/${TOTAL}</div><div class="stat-lbl">Selesai</div></div>
+      <div class="stat"><div class="stat-num">${pct}%</div><div class="stat-lbl">Progress</div></div>
+      <div class="stat"><div class="stat-num">${TOTAL-completed}</div><div class="stat-lbl">Tersisa</div></div>`;
+
+    let html = '', idx = 0;
+    SCHEDULE.forEach(s => {
+      if (s.section) { html += `<div class="section-lbl">${s.section}</div>`; return; }
+      const i = idx, isDone = done.includes(i);
+      html += `<div class="item${isDone?' done':''}" onclick="toggle(${i})">
+        <div class="time-col"><div class="time">${s.time}</div>${s.dur?`<div class="dur">${s.dur}</div>`:''}</div>
+        <div class="dot" style="background:${COLORS[s.cat]}"></div>
+        <div class="info"><div class="item-title">${s.title}</div>${s.sub?`<div class="item-sub">${s.sub}</div>`:''}</div>
+        <div class="check">${isDone?'✓':''}</div>
+      </div>`;
+      idx++;
+    });
+    document.getElementById('schedule').innerHTML = html;
+  }
+
+  // ═══════════════════════════════════════════════════════
+  //  POMODORO TIMER
+  // ═══════════════════════════════════════════════════════
+  const POMO_MODES = { focus: 25*60, short: 5*60, long: 15*60 };
+  let pomoMode = 'focus';
+  let pomoTotal = POMO_MODES.focus;
+  let pomoLeft = pomoTotal;
+  let pomoRunning = false;
+  let pomoInterval = null;
+  let pomoSessions = 0; // completed focus sessions
+  const SESSIONS_BEFORE_LONG = 4;
+
+  function setPomoMode(mode) {
+    if (pomoRunning) pomoStop();
+    pomoMode = mode;
+    pomoTotal = POMO_MODES[mode];
+    pomoLeft = pomoTotal;
+    document.querySelectorAll('.pomo-mode-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('btn-' + mode).classList.add('active');
+    updatePomoDisplay();
+    const isBreak = mode !== 'focus';
+    document.getElementById('pomo-ring').classList.toggle('break', isBreak);
+    document.getElementById('pomo-ring-time').classList.toggle('break', isBreak);
+    const msgs = { focus:'Siap memulai sesi fokus 🎯', short:'Waktunya istirahat sejenak ☕', long:'Istirahat panjang, kamu sudah kerja keras! 🎉' };
+    document.getElementById('pomo-status').textContent = msgs[mode];
+    document.getElementById('pomo-start-btn').textContent = '▶ Mulai';
+  }
+
+  function updatePomoDisplay() {
+    const m = Math.floor(pomoLeft/60), s = pomoLeft%60;
+    const str = String(m).padStart(2,'0') + ':' + String(s).padStart(2,'0');
+    document.getElementById('pomo-ring-time').textContent = str;
+    const circ = 2*Math.PI*52;
+    const offset = circ * (1 - pomoLeft/pomoTotal);
+    document.getElementById('pomo-ring').style.strokeDashoffset = offset;
+
+    // session dots
+    const dots = [];
+    for (let i=0;i<SESSIONS_BEFORE_LONG;i++) {
+      const isDone = i < pomoSessions % SESSIONS_BEFORE_LONG;
+      const isCurrent = i === pomoSessions % SESSIONS_BEFORE_LONG && pomoMode==='focus' && pomoRunning;
+      dots.push(`<div class="pomo-dot${isDone?' done':''}${isCurrent?' current':''}"></div>`);
+    }
+    document.getElementById('pomo-dots').innerHTML = dots.join('');
+  }
+
+  function pomoToggle() {
+    pomoRunning ? pomoStop() : pomoStart();
+  }
+
+  function pomoStart() {
+    pomoRunning = true;
+    document.getElementById('pomo-start-btn').textContent = '⏸ Pause';
+    const statusMsgs = { focus:'Fokus! Singkirkan semua distraksi 🎯', short:'Istirahat... tarik napas 😌', long:'Istirahat panjang, kamu hebat! ☀️' };
+    document.getElementById('pomo-status').textContent = statusMsgs[pomoMode];
+    pomoInterval = setInterval(() => {
+      pomoLeft--;
+      updatePomoDisplay();
+      if (pomoLeft <= 0) {
+        pomoStop();
+        pomoFinish();
+      }
+    }, 1000);
+  }
+
+  function pomoStop() {
+    pomoRunning = false;
+    clearInterval(pomoInterval);
+    document.getElementById('pomo-start-btn').textContent = '▶ Lanjut';
+  }
+
+  function pomoFinish() {
+    if (pomoMode === 'focus') {
+      pomoSessions++;
+      localStorage.setItem('pomo-sessions-today', pomoSessions);
+      const isLongBreak = pomoSessions % SESSIONS_BEFORE_LONG === 0;
+      document.getElementById('pomo-status').textContent = isLongBreak
+        ? `🎉 ${SESSIONS_BEFORE_LONG} sesi selesai! Ambil istirahat panjang.`
+        : `✅ Sesi ${pomoSessions} selesai! Istirahat dulu.`;
+      // auto switch to break
+      setTimeout(() => setPomoMode(isLongBreak ? 'long' : 'short'), 1000);
+    } else {
+      document.getElementById('pomo-status').textContent = '🍅 Istirahat selesai! Siap fokus lagi?';
+      setTimeout(() => setPomoMode('focus'), 1000);
+    }
+    // vibrate
+    if (navigator.vibrate) navigator.vibrate([300,100,300]);
+    // Notifikasi Pomodoro — lewat SW supaya muncul meski browser di background
+    const pomoNotifMsgs = {
+      focus: 'Sesi fokus selesai! Waktunya istirahat ☕',
+      short: 'Istirahat selesai! Ayo fokus lagi 🍅',
+      long: 'Istirahat panjang selesai! Siap sprint berikutnya? 💪'
+    };
+    sendNotif('Jadwal Harianku ⏰', pomoNotifMsgs[pomoMode], 'pomodoro-finish');
+  }
+
+  function pomoReset() {
+    pomoStop();
+    pomoLeft = pomoTotal;
+    updatePomoDisplay();
+    const msgs = { focus:'Siap memulai sesi fokus 🎯', short:'Istirahat singkat', long:'Istirahat panjang' };
+    document.getElementById('pomo-status').textContent = msgs[pomoMode];
+    document.getElementById('pomo-start-btn').textContent = '▶ Mulai';
+  }
+
+  function pomoSkip() {
+    pomoStop();
+    pomoLeft = 0;
+    pomoFinish();
+  }
+
+  // ═══════════════════════════════════════════════════════
+  //  COUNTDOWN TARGET
+  // ═══════════════════════════════════════════════════════
+  // Set default date to today + 30
+  (function() {
+    const d = new Date(); d.setDate(d.getDate()+30);
+    document.getElementById('cd-date').value = d.toISOString().slice(0,10);
+    // set min to tomorrow
+    const tomorrow = new Date(); tomorrow.setDate(tomorrow.getDate()+1);
+    document.getElementById('cd-date').min = tomorrow.toISOString().slice(0,10);
+  })();
+
+  function addCountdown() {
+    const emoji = document.getElementById('cd-emoji').value.trim() || '📖';
+    const name = document.getElementById('cd-name').value.trim();
+    const date = document.getElementById('cd-date').value;
+    if (!name || !date) { alert('Isi nama dan tanggal target ya!'); return; }
+    const arr = getCountdowns();
+    arr.push({ id: Date.now(), emoji, name, date });
+    saveCountdowns(arr);
+    document.getElementById('cd-name').value = '';
+    renderCountdowns();
+  }
+
+  function deleteCountdown(id) {
+    const arr = getCountdowns().filter(c => c.id !== id);
+    saveCountdowns(arr);
+    renderCountdowns();
+  }
+
+  function renderCountdowns() {
+    const arr = getCountdowns();
+    const today = new Date(); today.setHours(0,0,0,0);
+    if (arr.length === 0) {
+      document.getElementById('countdown-list').innerHTML = '<div style="text-align:center;color:#7BAA85;font-size:16px;padding:10px 0">Belum ada target. Tambahkan deadline kamu!</div>';
+      return;
+    }
+    document.getElementById('countdown-list').innerHTML = arr.map(c => {
+      const deadline = new Date(c.date); deadline.setHours(0,0,0,0);
+      const days = Math.ceil((deadline - today) / 86400000);
+      const cls = days <= 3 ? 'urgent' : days <= 7 ? 'soon' : 'ok';
+      const label = days < 0 ? 'lewat' : days === 0 ? 'HARI INI!' : 'hari lagi';
+      const numStr = days < 0 ? Math.abs(days) : days;
+      // progress: assume created at 90 days before
+      const created = c.id ? Math.max(1, Math.ceil((deadline - new Date(c.id)) / 86400000)) : 90;
+      const elapsed = created - Math.max(0,days);
+      const pct = Math.min(100, Math.round((elapsed/created)*100));
+      const barColor = days <= 3 ? '#D94848' : days <= 7 ? '#D4920C' : '#2E9B1C';
+      return `<div class="countdown-item">
+        <button class="countdown-del-btn" onclick="deleteCountdown(${c.id})">✕</button>
+        <div class="countdown-emoji">${c.emoji}</div>
+        <div class="countdown-info">
+          <div class="countdown-name">${c.name}</div>
+          <div class="countdown-date-lbl">${new Date(c.date).toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'})}</div>
+          <div class="countdown-progress-bar"><div class="countdown-progress-fill" style="width:${pct}%;background:${barColor}"></div></div>
+        </div>
+        <div class="countdown-days-box">
+          <div class="countdown-days-num ${cls}">${numStr}</div>
+          <div class="countdown-days-lbl">${label}</div>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  // ═══════════════════════════════════════════════════════
+  //  MOOD & CATATAN
+  // ═══════════════════════════════════════════════════════
+  let moodDayOffset = 0; // 0=today, -1=yesterday, etc.
+  let currentMoodValue = null;
+
+  function moodNavDay(delta) {
+    moodDayOffset += delta;
+    if (moodDayOffset > 0) moodDayOffset = 0;
+    if (moodDayOffset < -6) moodDayOffset = -6;
+    renderMoodPanel();
+  }
+
+  function selectMood(val) {
+    currentMoodValue = val;
+    document.querySelectorAll('.mood-emoji-btn').forEach(b => {
+      b.classList.toggle('selected', parseInt(b.dataset.mood) === val);
+    });
+  }
+
+  function saveMoodEntry() {
+    const note = document.getElementById('mood-note').value.trim();
+    const existing = getMood(moodDayOffset) || {};
+    saveMood(moodDayOffset, { mood: currentMoodValue || existing.mood || null, note });
+    const badge = document.getElementById('mood-saved-badge');
+    badge.classList.add('show');
+    setTimeout(() => badge.classList.remove('show'), 2000);
+    renderMoodHistory();
+  }
+
+  function renderMoodPanel() {
+    const d = new Date(); d.setDate(d.getDate() + moodDayOffset);
+    const labels = moodDayOffset === 0 ? 'Hari ini' : moodDayOffset === -1 ? 'Kemarin' : d.toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'short'});
+    document.getElementById('mood-day-lbl').textContent = labels;
+
+    const entry = getMood(moodDayOffset);
+    currentMoodValue = entry ? entry.mood : null;
+    document.getElementById('mood-note').value = entry ? (entry.note || '') : '';
+    document.querySelectorAll('.mood-emoji-btn').forEach(b => {
+      b.classList.toggle('selected', entry && parseInt(b.dataset.mood) === entry.mood);
+    });
+    document.getElementById('mood-saved-badge').classList.remove('show');
+    renderMoodHistory();
+  }
+
+  function renderMoodHistory() {
+    const rows = [];
+    for (let i = 0; i >= -6; i--) {
+      const entry = getMood(i);
+      if (!entry) continue;
+      const d = new Date(); d.setDate(d.getDate() + i);
+      const lbl = i === 0 ? 'Hari ini' : i === -1 ? 'Kemarin' : d.toLocaleDateString('id-ID',{weekday:'short',day:'numeric',month:'short'});
+      const emoji = entry.mood ? MOOD_EMOJIS[entry.mood] : '—';
+      rows.push(`<div class="mood-hist-row">
+        <div class="mood-hist-day">${lbl}</div>
+        <div class="mood-hist-emoji">${emoji}</div>
+        <div class="mood-hist-note">${entry.note || '<span style="color:#7BAA85">Tidak ada catatan</span>'}</div>
+      </div>`);
+    }
+    document.getElementById('mood-history').innerHTML = rows.length ? rows.join('') : '<div style="color:#7BAA85;font-size:16px;text-align:center;padding:10px 0">Belum ada catatan. Mulai tulis hari ini!</div>';
+  }
+
+  // ═══════════════════════════════════════════════════════
+  //  STATISTIK DETAIL
+  // ═══════════════════════════════════════════════════════
+  function renderStatistik() {
+    // Overview
+    let totalDone = 0, totalMax = 0, bestPct = 0, bestDay = '';
+    DAYS.forEach((d,i) => {
+      const done = getDone(i).length;
+      totalDone += done; totalMax += TOTAL;
+      const p = Math.round((done/TOTAL)*100);
+      if (p > bestPct) { bestPct = p; bestDay = d; }
+    });
+    const avgPct = Math.round((totalDone/totalMax)*100);
+    document.getElementById('stat-overview').innerHTML = `
+      <div class="stat-ov-item"><div class="stat-ov-num">${totalDone}</div><div class="stat-ov-lbl">Total tugas selesai minggu ini</div></div>
+      <div class="stat-ov-item"><div class="stat-ov-num">${avgPct}%</div><div class="stat-ov-lbl">Rata-rata progress harian</div></div>
+      <div class="stat-ov-item"><div class="stat-ov-num">${bestPct}%</div><div class="stat-ov-lbl">Hari terbaik: ${bestDay||'—'}</div></div>
+      <div class="stat-ov-item"><div class="stat-ov-num">${localStorage.getItem('pomo-sessions-today')||0}🍅</div><div class="stat-ov-lbl">Pomodoro hari ini</div></div>`;
+
+    // Streak
+    let streak = 0;
+    for (let i = todayIdx; i >= 0; i--) {
+      if (getDone(i).length > 0) streak++; else break;
+    }
+    document.getElementById('stat-streak-num').textContent = streak + '🔥';
+    document.getElementById('stat-streak-sub').textContent = streak === 0 ? 'Ayo mulai streak-mu!' : streak === 1 ? 'Hari pertama, pertahankan!' : `${streak} hari berturut-turut, keren!`;
+
+    // Breakdown per kategori
+    const catCounts = { sholat:0, coding:0, novel:0, lain:0 };
+    const catTotals = { sholat:0, coding:0, novel:0, lain:0 };
+    ITEMS.forEach(item => { catTotals[item.cat]++; });
+    DAYS.forEach((d,i) => {
+      const done = getDone(i);
+      done.forEach(idx => { catCounts[ITEMS[idx].cat]++; });
+    });
+    const catLabels = { sholat:'🕌 Sholat', coding:'💻 Coding', novel:'📖 Novel', lain:'🌿 Lainnya' };
+    const catHtml = Object.keys(catCounts).map(cat => {
+      const total = catTotals[cat] * 7;
+      const done = catCounts[cat];
+      const pct = total > 0 ? Math.round((done/total)*100) : 0;
+      return `<div class="stat-cat-row">
+        <div class="stat-cat-label">${catLabels[cat]}</div>
+        <div class="stat-cat-bar-bg"><div class="stat-cat-bar-fill" style="width:${pct}%;background:${COLORS[cat]}"></div></div>
+        <div class="stat-cat-pct">${pct}%</div>
+      </div>`;
+    }).join('');
+    document.getElementById('stat-cats').innerHTML = catHtml;
+
+    // Mood minggu ini
+    const moodHtml = DAYS.map((d,i) => {
+      const offset = i - todayIdx;
+      const entry = getMood(offset);
+      const emoji = entry && entry.mood ? MOOD_EMOJIS[entry.mood] : '·';
+      return `<div class="mood-week-item"><div class="mood-week-emoji">${emoji}</div><div class="mood-week-day">${d.slice(0,3)}</div></div>`;
+    }).join('');
+    document.getElementById('stat-mood-week').innerHTML = moodHtml;
+
+    // Day grid
+    document.getElementById('stat-day-labels').innerHTML = DAYS.map(d => `<div style="font-size:10px;color:#7BAA85;text-align:center;font-family:'Press Start 2P',monospace">${d.slice(0,3)}</div>`).join('');
+    document.getElementById('stat-day-grid').innerHTML = DAYS.map((d,i) => {
+      const done = getDone(i).length;
+      const pct = Math.round((done/TOTAL)*100);
+      const cls = done===0?'':pct>=70?'has-data':'has-data partial';
+      return `<div class="stat-day-cell ${cls}" title="${d}: ${done}/${TOTAL} (${pct}%)">${pct>0?pct+'%':''}</div>`;
+    }).join('');
+  }
+
+  // ═══════════════════════════════════════════════════════
+  //  INIT
+  // ═══════════════════════════════════════════════════════
+  render();
+  updatePomoDisplay();
+  renderCountdowns();
+  setTimeout(showNotifBanner, 1500);
+  </script>
+</body>
+</html>
